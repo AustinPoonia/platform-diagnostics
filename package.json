@@ -1,0 +1,40 @@
+{
+  "name": "platform-diagnostics",
+  "version": "0.1.0",
+  "description": "The platform:diagnostics capability — a read-only count of what this device wrote in its own diagnostic ring, with the declaration that says what each count is not",
+  "license": "Apache-2.0",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "s=0; for f in test/conformance.test.js; do bare \"$f\" || s=1; done; exit $s",
+    "typecheck": "tsc"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AustinPoonia/platform-diagnostics.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AustinPoonia/platform-diagnostics/issues"
+  },
+  "homepage": "https://github.com/AustinPoonia/platform-diagnostics#readme",
+  "exports": {
+    ".": "./index.js",
+    "./diagnostics": "./lib/diagnostics.js",
+    "./declaration": "./lib/declaration.js",
+    "./package": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "vendor.d.ts"
+  ],
+  "dependencies": {
+    "artifact-protocol": "file:../artifact-protocol"
+  },
+  "devDependencies": {
+    "bare-assert": "^1.2.0",
+    "bare-runtime": "^1.30.3",
+    "bare-tap": "^1.0.0",
+    "typescript": "^5.5.0"
+  }
+}
