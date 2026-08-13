@@ -338,8 +338,12 @@ test('the answer is closed, so the kernel would refuse an undeclared key on the 
   const op = operation('counts')
   assert.ok(op.returns !== undefined, 'counts declares no return value, so nothing checks what it answers')
   const kinds = /** @type {any} */ (op.returns).fields.kinds
-  assert.equal(kinds.open, undefined, 'the kinds object is open, so an undeclared key would be accepted')
-  assert.equal(/** @type {any} */ (op.returns).open, undefined, 'the reading object is open')
+  // `strictEqual` and not `equal`, and `test/loose-equality.test.js` in the kernel is what
+  // said so — it scans every suite in the tree for `assert.equal(x, undefined)`, because
+  // that comparison is `==` and would pass for a `null` the schema parser had left behind.
+  // An absent `open` and an `open: null` are different documents.
+  assert.strictEqual(kinds.open, undefined, 'the kinds object is open, so an undeclared key would be accepted')
+  assert.strictEqual(/** @type {any} */ (op.returns).open, undefined, 'the reading object is open')
 
   // And the fields really are the vocabulary, rather than the vocabulary being a
   // list this repo keeps somewhere else.
@@ -362,7 +366,7 @@ test('the instance offers exactly the declared operations and no way to write', 
   // by a declaration that had grown a `clear` too. An artifact that can erase
   // diagnostics is an artifact that can cover its own tracks.
   for (const forbidden of ['note', 'clear', 'mask', 'entries', 'lines', 'since', 'setLimit']) {
-    assert.equal(built.methods[forbidden], undefined, `the port offers ${forbidden}`)
+    assert.strictEqual(built.methods[forbidden], undefined, `the port offers ${forbidden}`)
   }
   assert.equal(built.contract, ID, 'the instance names a contract that is not this one')
   assert.equal(VERSION, DECLARATION.version, 'the exported version and the declaration disagree')
