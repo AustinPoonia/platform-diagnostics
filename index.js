@@ -75,7 +75,13 @@
  * `KINDS` and `OTHER` are on the door deliberately. They are the vocabulary the
  * counts are projected onto, the kernel's own suite compares them against
  * `journal.js`'s documented list, and a consumer that had to reach a subpath to
- * learn what the seven fields are called would be a consumer restating them.
+ * learn what the nine fields are called would be a consumer restating them.
+ *
+ * `COARSE` and `FOLD` went on for the same reason and one more. They are what
+ * makes `1.0.0` still true rather than merely still listed, so the only suite that
+ * can see a real kernel journal and this implementation at once —
+ * `ArtifactPatform/test/diagnostics.test.js` — has to be able to assert the fold
+ * against both answers. A compatibility rule nobody can measure is a comment.
  */
 const declaration = require('./lib/declaration')
 const implementation = require('./lib/diagnostics')
@@ -83,9 +89,13 @@ const implementation = require('./lib/diagnostics')
 module.exports = {
   ID: declaration.ID,
   VERSION: declaration.VERSION,
+  VERSION_1: declaration.VERSION_1,
   KINDS: declaration.KINDS,
+  COARSE: declaration.COARSE,
+  FOLD: declaration.FOLD,
   OTHER: declaration.OTHER,
   DECLARATION: declaration.DECLARATION,
+  DECLARATION_1: declaration.DECLARATION_1,
   DECLARATIONS: declaration.DECLARATIONS,
   diagnostics: implementation.diagnostics
 }
