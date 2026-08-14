@@ -4,10 +4,10 @@
  *
  * ## Why this is its own repository
  *
- * ROADMAP.md Phase 6a states the rule — **the kernel wires capabilities; it does not
- * implement them** — and §6b is why this capability exists at all: logging and
+ * The capability rule is **the kernel wires capabilities; it does not implement
+ * them** — and observability is why this capability exists at all: logging and
  * metrics are the second thing that must not be kernel code, `artifact-health`
- * covers one of the four things §6b asked for, and the one kernel change §6b records
+ * covers one of `ROADMAP.md` §5's four categories, and the one kernel change recorded
  * as closing the rest is a read-only port onto the `Journal` the kernel already
  * keeps. So the port is a capability, and a capability is a repository named by
  * turning the contract id's `:` into a `-`.
@@ -37,7 +37,7 @@
  *   - **the call sites.** Which events are worth writing down, and in which of the
  *     six kinds, is `boot.js`'s and `source.js`'s. This repo counts what they wrote;
  *     it does not get an opinion about what they should have written, and the
- *     mismatch between the kernel's vocabulary and the categories §6b asked about is
+ *     mismatch between the kernel's vocabulary and the categories §5 asks about is
  *     reported in the declaration rather than papered over here.
  *   - **`chain.js`'s `NATIVE` table**, which lives in `artifact-planner` and decides
  *     that `@diagnostics` is unscoped. That is an *isolation* statement, and the

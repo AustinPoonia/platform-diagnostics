@@ -18,13 +18,13 @@ no timestamp, and no way to write anything.
 
 ## Why this is a repository
 
-`ROADMAP.md` Phase 6a states the rule and
-`ArtifactPatform/scripts/all-repos.sh --check-doors` enforces it: **the kernel wires
-capabilities; it does not implement them.** §6b is why this capability exists.
+The capability rule, which
+`ArtifactPatform/scripts/all-repos.sh --check-doors` enforces: **the kernel wires
+capabilities; it does not implement them.** Observability is why this capability exists.
 Logging and metrics are the second thing that must not be kernel code, so
 observability was built as an artifact — [`artifact-health`](https://github.com/AustinPoonia/artifact-health) —
-and that artifact reached **one** of the four things §6b asked for. The other three
-are only reachable through a port, and the one kernel change §6b records as the way
+and that artifact reached **one** of `ROADMAP.md` §5's four categories. The other three
+are only reachable through a port, and the one kernel change recorded as the way
 to reach them is this one: a read-only window on the `Journal` the kernel already
 keeps, answering *counts per kind*, so that the journal's free text never reaches a
 replicating feed.
@@ -58,7 +58,7 @@ Not here, and each for a different reason:
   the ring may hold free text at all. It does not move.
 - **the call sites.** Which events are worth writing down, and under which of the six
   kinds, is `boot.js`'s and `source.js`'s. This repo counts what they wrote. Where the
-  kernel's vocabulary does not line up with the categories §6b asked about, that is
+  kernel's vocabulary does not line up with the categories §5 asks about, that is
   reported in the declaration rather than papered over here.
 - **`chain.js`'s `NATIVE` table**, which lives in
   [`artifact-planner`](https://github.com/AustinPoonia/artifact-planner) and decides
@@ -119,7 +119,7 @@ So the guarantee is arranged in three layers, outermost first:
    error here *and* in the kernel that links this package. That is a redaction
    property rather than a redaction promise.
 
-There is no timestamp, and it is the hardest thing left out. §6b's own sketch said
+There is no timestamp, and it is the hardest thing left out. The original sketch said
 "counts per kind, maybe a most-recent timestamp". A timestamp would be the only field
 whose value an event's timing sets at millisecond resolution — a channel with real
 bandwidth between two consumers of one instance, where seven monotonically-rising
@@ -148,7 +148,7 @@ A scope was considered in both available shapes and both are worse:
   is `subject`, which is an artifact name for `fetch`, an instance id for `zone` and a
   network key for `network` — three things under one name, matchable only by reading
   the field this capability exists not to read. A port that *claimed* per-artifact
-  scoping and delivered that filter would be the failure §6b names in its own words:
+  scoping and delivered that filter would be the failure §5 names in its own words:
   a capability that appears to cover a category it cannot observe is worse than the gap.
 - **per network** is the same objection one level out. There is no per-network
   partition in the substrate to expose.
@@ -159,9 +159,9 @@ binds it is `instances: "explicit"`, so nothing runs it because the code is on d
 `@host` is device-wide across networks on the same argument and has been since before
 this repo existed.
 
-The residual, in ROADMAP 4f's terms rather than as a claim of purity: two consumers of
-one instance share seven counters, an artifact that can cause a journal note can move
-one, and the other can read it. That is 4f's ordinary shared-provider residual. It
+The residual, in `ROADMAP.md` §8's terms rather than as a claim of purity: two consumers
+of one instance share seven counters, an artifact that can cause a journal note can move
+one, and the other can read it. That is §8's ordinary shared-provider residual. It
 carries no value the sender chose, its bandwidth is seven integers that only rise per
 process lifetime, and the closure is the one `THREAT-MODEL.md` §2.3 names — sign one
 binding rather than two.
