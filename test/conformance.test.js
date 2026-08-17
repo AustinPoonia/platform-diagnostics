@@ -79,8 +79,8 @@ const assert = require('bare-assert')
 
 const { contract } = require('artifact-protocol')
 const {
-  DECLARATION, DECLARATION_1, DECLARATIONS,
-  ID, VERSION, VERSION_1, KINDS, COARSE, FOLD, OTHER, diagnostics
+  DECLARATION, DECLARATION_1, DECLARATION_2, DECLARATIONS,
+  ID, VERSION, VERSION_1, VERSION_2, KINDS, UNSPLIT, COARSE, FOLD, FOLD_2, OTHER, diagnostics
 } = require('..')
 
 /** @type {[string, () => Promise<void> | void][]} */
@@ -105,17 +105,19 @@ function threw (err) {
 }
 
 /**
- * The two published versions, each as the three facts a case needs about it: the
+ * The three published versions, each as the three facts a case needs about it: the
  * declaration to drive against, the operation name that version answers on, and
  * the field set its `kinds` object carries.
  *
- * Every driven case below runs over both, in a loop, and that is the point rather
- * than economy. Two versions of one capability minted as **one native object** is
+ * Every driven case below runs over all of them, in a loop, and that is the point
+ * rather than economy. Versions of one capability minted as **one native object** is
  * the arrangement `assemble.js` has always allowed and nothing had ever built, so
- * the failure mode to guard is not that either version is wrong on its own — it is
- * that the second one, added later, quietly stops the first from being what it
- * promised. A suite that drove only the current version would pass on the day that
- * happened.
+ * the failure mode to guard is not that any version is wrong on its own — it is
+ * that a later one quietly stops an earlier one from being what it promised. A suite
+ * that drove only the current version would pass on the day that happened, and this
+ * release is the day it nearly did: `tally` read through an empty fold, so the
+ * kernel splitting a kind would have moved `2.0.0`'s numbers into `other` with every
+ * case in this file green.
  *
  * `all` is derived from each version's own exported vocabulary rather than
  * written out, so a field added to a shape and not to the list fails here instead
@@ -123,12 +125,15 @@ function threw (err) {
  */
 const VERSIONS = [
   { name: '1.0.0', decl: DECLARATION_1, op: 'counts', all: [...COARSE, OTHER] },
-  { name: '2.0.0', decl: DECLARATION, op: 'tally', all: [...KINDS, OTHER] }
+  { name: '2.0.0', decl: DECLARATION_2, op: 'tally', all: [...UNSPLIT, OTHER] },
+  { name: '3.0.0', decl: DECLARATION, op: 'census', all: [...KINDS, OTHER] }
 ]
 
 /** @typedef {(typeof VERSIONS)[number]} Version */
 
-/** The current version, for the cases that are about what changed rather than about both. */
+/** The current version, for the cases that are about what changed rather than about all three. */
+const V3 = VERSIONS[2]
+/** The middle one, which is the version `artifact-health` actually binds. */
 const V2 = VERSIONS[1]
 /** The first, for the same reason facing the other way. */
 const V1 = VERSIONS[0]
@@ -341,7 +346,7 @@ test('and 1.0.0 still counts them the way its own text says it does', async () =
 
   // The fold is the declaration's, not this file's. A row added to `FOLD` and not to
   // the assertions above would go unmeasured; a row removed shows up here.
-  assert.equal(Object.keys(FOLD).sort().join(','), 'refused,served',
+  assert.equal(Object.keys(FOLD).sort().join(','), 'expired,moved,refused,served,unadmitted,unreachable',
     'the fold changed and the cases that measure it did not')
   for (const [from, to] of Object.entries(FOLD)) {
     assert.equal(KINDS.includes(from), true, `${from} is folded and is not a kind this version names`)
@@ -349,27 +354,134 @@ test('and 1.0.0 still counts them the way its own text says it does', async () =
   }
 })
 
-test('one walk, two vocabularies, and the totals agree', async () => {
-  // The invariant that makes the two answers one reading rather than two readings.
+test('and 2.0.0 has a fold of its own now, which is what a third version cost', async () => {
+  // `FOLD_2`'s own equivalent of the literal above, and it exists because the thing it
+  // guards is what defeated the previous attempt at this split. `FOLD` reaches `counts`
+  // and reaches nothing else: a row added there leaves `tally` counting the same kind
+  // under `other`. So a second table is not duplication, it is the second published
+  // version's copy of the same obligation — and it needs its own hard literal for the
+  // same reason the first one does, or a table can be added without a case.
+  assert.equal(Object.keys(FOLD_2).sort().join(','), 'expired,moved,unadmitted,unreachable',
+    'the 2.0.0 fold changed and the cases that measure it did not')
+  for (const [from, to] of Object.entries(FOLD_2)) {
+    assert.equal(KINDS.includes(from), true, `${from} is folded for 2.0.0 and is not a kind this version names`)
+    assert.equal(UNSPLIT.includes(to), true, `${from} folds to ${to}, which 2.0.0 does not name`)
+  }
+
+  // Both folds' domains agree about the split, which is the invariant a *fourth*
+  // version will be tempted to break: `FOLD_2`'s keys must all be in `FOLD` too, or a
+  // kind is countable for the newer published reader and lands in `other` for the older
+  // one. Stated as a subset rather than as equality, because `FOLD` legitimately carries
+  // two rows `FOLD_2` must not — `served` and `refused` are kinds `2.0.0` names itself.
+  for (const from of Object.keys(FOLD_2)) {
+    assert.equal(Object.prototype.hasOwnProperty.call(FOLD, from), true,
+      `${from} folds for 2.0.0 and not for 1.0.0, so the older reader buckets it as other`)
+  }
+  assert.equal(Object.keys(FOLD).filter((k) => !Object.prototype.hasOwnProperty.call(FOLD_2, k)).sort().join(','),
+    'refused,served', 'a row is in 1.0.0\'s fold and not 2.0.0\'s for a reason neither table states')
+
+  // And the passing case that pairs with those refusals: the split kinds really do
+  // reach both older readers as `network`, on a ring that holds one of each.
+  const built = diagnostics('@diagnostics', ring(
+    Object.keys(FOLD_2).map((kind) => ({ kind }))
+  ))
+  const coarse = await checked(V1, built)
+  const middle = await checked(V2, built)
+  assert.equal(coarse.kinds.network, 4, 'the split kinds did not all reach 1.0.0 as network')
+  assert.equal(middle.kinds.network, 4, 'the split kinds did not all reach 2.0.0 as network')
+  assert.equal(coarse.kinds.other, 0, 'a split kind arrived at 1.0.0 as other')
+  assert.equal(middle.kinds.other, 0, 'a split kind arrived at 2.0.0 as other')
+})
+
+test('the split is count-preserving for both published versions, measured against the word it replaced', async () => {
+  // **The deliverable of the `3.0.0` release, and the only form of it that is not an
+  // argument.** `journal.js` used to write one word where it now writes five, so the
+  // question a published version asks is arithmetic: is my `network` the same integer?
+  //
+  // Two rings of the same eight events — one as the kernel wrote them before the split,
+  // one as it writes them now — plus a refusal on each, because `1.0.0` folds refusals
+  // into `network` and a fixture without one would not measure that half. The eight are
+  // one per `boot.js` network-family call site, with the invite-resolution site carrying
+  // `enrol.resolve`'s `unreachable`.
+  const events = ['expired', 'moved', 'moved', 'moved', 'unreachable', 'unreachable', 'unreachable', 'unadmitted']
+  const before = diagnostics('@diagnostics', ring(
+    [...events.map(() => ({ kind: 'network' })), { kind: 'refused' }]
+  ))
+  const after = diagnostics('@diagnostics', ring(
+    [...events.map((kind) => ({ kind })), { kind: 'refused' }]
+  ))
+
+  // One: `1.0.0`'s `network` is numerically identical. Nine, because a refusal folds in.
+  const coarseBefore = await checked(V1, before)
+  const coarseAfter = await checked(V1, after)
+  assert.strictEqual(coarseAfter.kinds.network, coarseBefore.kinds.network,
+    `1.0.0's network moved from ${coarseBefore.kinds.network} to ${coarseAfter.kinds.network} across the split`)
+  assert.strictEqual(coarseAfter.kinds.network, 9, 'the fixture is not the nine events this case is written about')
+  assert.strictEqual(coarseAfter.kinds.other, 0, 'a split kind reached 1.0.0 as other, which drops it out of the count that describes it')
+
+  // Two: `2.0.0`'s is as well. Eight — the refusal is its own count in this version, and
+  // that number must not move either.
+  const midBefore = await checked(V2, before)
+  const midAfter = await checked(V2, after)
+  assert.strictEqual(midAfter.kinds.network, midBefore.kinds.network,
+    `2.0.0's network moved from ${midBefore.kinds.network} to ${midAfter.kinds.network} across the split`)
+  assert.strictEqual(midAfter.kinds.network, 8, 'the fixture is not the eight events this case is written about')
+  assert.strictEqual(midAfter.kinds.refused, midBefore.kinds.refused, '2.0.0\'s refused count moved')
+  assert.strictEqual(midAfter.kinds.other, 0,
+    'a split kind reached 2.0.0 as other — which is exactly what an empty fold at tally() produces')
+
+  // Three: and the finer kinds are distinguishable on the ring underneath. Without this
+  // the two above are satisfied by a split that never happened, which is the failure
+  // mode a count-preserving assertion has all by itself.
+  const fine = await checked(V3, after)
+  assert.strictEqual(JSON.stringify({
+    expired: fine.kinds.expired,
+    moved: fine.kinds.moved,
+    unreachable: fine.kinds.unreachable,
+    unadmitted: fine.kinds.unadmitted
+  }), JSON.stringify({ expired: 1, moved: 3, unreachable: 3, unadmitted: 1 }),
+  `3.0.0 cannot tell the four apart: ${JSON.stringify(fine.kinds)}`)
+
+  // The residue is zero *on this fixture* and that is a fact about the fixture, not a
+  // promise about the kind — `network` survives the split and `boot.js` still writes it.
+  assert.strictEqual(fine.kinds.network, 0, 'this fixture writes no residue event, so the four above are the whole split')
+  // And the pre-split reading of the same eight is the blunt number, which is the
+  // vacuity guard: if `before` and `after` counted alike here, nothing was measured.
+  const fineBefore = await checked(V3, before)
+  assert.strictEqual(fineBefore.kinds.network, 8, 'the pre-split fixture is not eight network events')
+  assert.strictEqual(fineBefore.kinds.unreachable, 0, 'the pre-split fixture already told the four apart, so the split is not what is being measured')
+})
+
+test('one walk, three vocabularies, and the totals agree', async () => {
+  // The invariant that makes the answers one reading rather than three readings.
   // Every entry is counted exactly once under each version, so the sums are equal
-  // whatever the fold does — which is the property that would break first if the two
-  // operations were ever written as two walks.
+  // whatever the folds do — which is the property that would break first if the three
+  // operations were ever written as three walks.
+  //
+  // The ring carries one of the split kinds as well now, so the sums are being taken
+  // across a fold that is not the identity in *two* of the three vocabularies. That is
+  // where a second walk would first disagree with itself.
   const built = diagnostics('@diagnostics', ring([
     { kind: 'fetch' }, { kind: 'served' }, { kind: 'refused' }, { kind: 'refused' },
-    { kind: 'network' }, { kind: 'zone' }, { kind: 'nonsense' }
+    { kind: 'network' }, { kind: 'moved' }, { kind: 'zone' }, { kind: 'nonsense' }
   ], 5))
 
-  const fine = await checked(V2, built)
-  const coarse = await checked(V1, built)
+  // Over `v.all`, which already carries the bucket — and asserted to carry it exactly
+  // once, because a list that named it twice would inflate every total here by the same
+  // amount and leave the equality below looking healthy.
+  for (const v of VERSIONS) {
+    assert.equal(v.all.filter((k) => k === OTHER).length, 1, `${v.name}'s field list names the bucket ${v.all.filter((k) => k === OTHER).length} times`)
+  }
 
-  const sum = (/** @type {any} */ a, /** @type {readonly string[]} */ names) =>
-    [...names, OTHER].reduce((n, k) => n + a.kinds[k], 0)
-
-  assert.equal(sum(fine, KINDS), 7, 'the fine reading lost or invented an entry')
-  assert.equal(sum(coarse, COARSE), 7, 'the coarse reading lost or invented an entry')
-  assert.equal(fine.dropped, coarse.dropped, 'the two versions disagree about the bound')
-  assert.equal(fine.kinds.other, 1, 'a kind neither version names must bucket in the fine reading')
-  assert.equal(coarse.kinds.other, 1, 'and in the coarse one, because a fold is not a bucket')
+  for (const v of VERSIONS) {
+    const a = await checked(v, built)
+    const total = v.all.reduce((n, k) => n + a.kinds[k], 0)
+    assert.equal(total, 8, `${v.name}'s reading lost or invented an entry: ${JSON.stringify(a.kinds)}`)
+    assert.equal(Object.keys(a.kinds).sort().join(','), [...v.all].sort().join(','),
+      `${v.name} answered a field set that is not the one it declares`)
+    assert.equal(a.kinds.other, 1, `${v.name} did not bucket the kind no version names`)
+    assert.equal(a.dropped, 5, `${v.name} does not report the ring's bound`)
+  }
 })
 
 /* ───────────────────── no free text crosses, four ways ──────────────────── */
@@ -490,7 +602,7 @@ test('the instance offers exactly the operations the published versions declare,
 
   assert.equal(Object.keys(built.methods).sort().join(','), declared.join(','),
     'the built instance carries methods no published declaration names')
-  assert.equal(declared.join(','), 'counts,tally',
+  assert.equal(declared.join(','), 'census,counts,tally',
     'a version was published or retired and this list did not move')
   // Spelled out as well as compared, because the comparison above would be satisfied
   // by a declaration that had grown a `clear` too. An artifact that can erase
@@ -500,6 +612,7 @@ test('the instance offers exactly the operations the published versions declare,
   }
   assert.equal(built.contract, ID, 'the instance names a contract that is not this one')
   assert.equal(VERSION, DECLARATION.version, 'the exported version and the declaration disagree')
+  assert.equal(VERSION_2, DECLARATION_2.version, 'the exported second version and its declaration disagree')
   assert.equal(VERSION_1, DECLARATION_1.version, 'the exported first version and its declaration disagree')
 })
 
@@ -566,13 +679,15 @@ test('every shipped declaration is parsed, frozen, and in the platform namespace
   assert.equal(Object.isFrozen(DECLARATIONS), true, 'a consumer could add a version to the platform\'s promise')
   assert.equal(Object.isFrozen(KINDS), true, 'the vocabulary is editable, so a consumer could widen what is counted')
   assert.equal(Object.isFrozen(COARSE), true, 'the first version\'s vocabulary is editable')
+  assert.equal(Object.isFrozen(UNSPLIT), true, 'the second version\'s vocabulary is editable')
   assert.equal(Object.isFrozen(FOLD), true, 'the fold is editable, so a consumer could redirect a count')
+  assert.equal(Object.isFrozen(FOLD_2), true, 'the second version\'s fold is editable, so a consumer could redirect a count')
 
   // Ascending, because `targetChecks` takes the *first* declaration whose version
-  // satisfies the port's range. Today `^1.0.0` admits only one of the two either way;
-  // the day a `1.1.0` exists, a reversed list starts answering `^1.0.0` ports with the
-  // higher of them and nothing else in the tree would say so.
-  assert.equal(DECLARATIONS.map((d) => d.version).join(','), '1.0.0,2.0.0',
+  // satisfies the port's range. Today no caret range admits two of the three either
+  // way; the day a `1.1.0` exists, a reversed list starts answering `^1.0.0` ports with
+  // the higher of them and nothing else in the tree would say so.
+  assert.equal(DECLARATIONS.map((d) => d.version).join(','), '1.0.0,2.0.0,3.0.0',
     'the published versions are not in ascending order, which decides which one a range selects')
 
   for (const d of DECLARATIONS) {

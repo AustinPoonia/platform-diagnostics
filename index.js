@@ -75,13 +75,17 @@
  * `KINDS` and `OTHER` are on the door deliberately. They are the vocabulary the
  * counts are projected onto, the kernel's own suite compares them against
  * `journal.js`'s documented list, and a consumer that had to reach a subpath to
- * learn what the nine fields are called would be a consumer restating them.
+ * learn what the fields are called would be a consumer restating them. No number
+ * is quoted for how many there are: this door said "the nine fields" while there
+ * were nine, and the list has since grown twice.
  *
- * `COARSE` and `FOLD` went on for the same reason and one more. They are what
- * makes `1.0.0` still true rather than merely still listed, so the only suite that
- * can see a real kernel journal and this implementation at once —
- * `ArtifactPatform/test/diagnostics.test.js` — has to be able to assert the fold
- * against both answers. A compatibility rule nobody can measure is a comment.
+ * `COARSE`, `UNSPLIT`, `FOLD` and `FOLD_2` went on for the same reason and one
+ * more. They are what makes `1.0.0` and `2.0.0` still *true* rather than merely
+ * still listed, so the only suite that can see a real kernel journal and this
+ * implementation at once — `ArtifactPatform/test/diagnostics.test.js` — has to be
+ * able to assert each fold against the pair of answers it relates. A compatibility
+ * rule nobody can measure is a comment, and there are two of them now: one table
+ * per published version below the current one.
  */
 const declaration = require('./lib/declaration')
 const implementation = require('./lib/diagnostics')
@@ -90,12 +94,16 @@ module.exports = {
   ID: declaration.ID,
   VERSION: declaration.VERSION,
   VERSION_1: declaration.VERSION_1,
+  VERSION_2: declaration.VERSION_2,
   KINDS: declaration.KINDS,
+  UNSPLIT: declaration.UNSPLIT,
   COARSE: declaration.COARSE,
   FOLD: declaration.FOLD,
+  FOLD_2: declaration.FOLD_2,
   OTHER: declaration.OTHER,
   DECLARATION: declaration.DECLARATION,
   DECLARATION_1: declaration.DECLARATION_1,
+  DECLARATION_2: declaration.DECLARATION_2,
   DECLARATIONS: declaration.DECLARATIONS,
   diagnostics: implementation.diagnostics
 }
